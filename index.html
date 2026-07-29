@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>仙人指路 — 摇一卦</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --bg-deep: #050510;
+        --neon-cyan: #00f0ff;
+        --neon-pink: #ff2d95;
+        --neon-gold: #ffd700;
+        --text-main: #e8e8f0;
+        --text-dim: #8890b0;
+        --font-display: "Ma Shan Zheng", cursive;
+        --font-body:
+          "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      html,
+      body {
+        height: 100%;
+        background: var(--bg-deep);
+        color: var(--text-main);
+        font-family: var(--font-body);
+        overflow-x: hidden;
+      }
+      #starfield {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+      }
+      .ink-wash {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            ellipse 60% 40% at 20% 80%,
+            rgba(0, 80, 120, 0.18),
+            transparent
+          ),
+          radial-gradient(
+            ellipse 50% 50% at 85% 15%,
+            rgba(120, 0, 80, 0.12),
+            transparent
+          ),
+          radial-gradient(
+            ellipse 40% 30% at 50% 50%,
+            rgba(20, 30, 80, 0.25),
+            transparent
+          );
+      }
+      .app {
+        position: relative;
+        z-index: 2;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2.5rem 1.25rem 3rem;
+        gap: 1.75rem;
+      }
+      .title {
+        font-family: var(--font-display);
+        font-size: clamp(2.8rem, 10vw, 4.5rem);
+        letter-spacing: 0.15em;
+        color: var(--neon-cyan);
+        text-shadow:
+          0 0 10px #00f0ff,
+          0 0 30px #00f0ff88,
+          0 0 60px #00f0ff44;
+        animation: neon-breathe 3.2s ease-in-out infinite;
+        user-select: none;
+      }
+      @keyframes neon-breathe {
+        0%,
+        100% {
+          text-shadow:
+            0 0 8px #00f0ff,
+            0 0 20px #00f0ff66,
+            0 0 40px #00f0ff33;
+          opacity: 0.92;
+        }
+        50% {
+          text-shadow:
+            0 0 16px #00f0ff,
+            0 0 40px #00f0ffaa,
+            0 0 80px #00f0ff66,
+            0 0 120px #ff2d9544;
+          opacity: 1;
+        }
+      }
+      .subtitle {
+        font-size: 0.85rem;
+        color: var(--text-dim);
+        letter-spacing: 0.35em;
+        margin-top: -1.2rem;
+      }
+      .btn {
+        padding: 0.8rem 2.2rem;
+        font-size: 1.1rem;
+        font-family: var(--font-body);
+        color: var(--neon-cyan);
+        background: transparent;
+        border: 2px solid #00f0ff88;
+        border-radius: 999px;
+        cursor: pointer;
+        letter-spacing: 0.1em;
+        box-shadow: 0 0 12px #00f0ff33;
+        transition: all 0.3s;
+        text-transform: uppercase;
+      }
+      .btn:hover {
+        background: rgba(0, 240, 255, 0.1);
+        box-shadow: 0 0 24px #00f0ff66;
+        transform: scale(1.03);
+      }
+      .btn:active {
+        transform: scale(0.96);
+      }
+      .hexagram-card,
+      .guide-card,
+      .yao-container {
+        opacity: 0;
+        transform: translateY(20px);
+        transition:
+          opacity 0.5s,
+          transform 0.5s;
+        width: 100%;
+        max-width: 420px;
+        text-align: center;
+      }
+      .hexagram-card.show,
+      .guide-card.show,
+      .yao-container.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .hexagram-symbol {
+        font-size: 2.8rem;
+        line-height: 1;
+        margin-bottom: 0.25rem;
+        color: var(--neon-gold);
+        text-shadow:
+          0 0 8px #ffd700,
+          0 0 20px #ffd70066;
+      }
+      .hexagram-name {
+        font-family: var(--font-display);
+        font-size: 1.8rem;
+        color: var(--neon-gold);
+        text-shadow:
+          0 0 8px #ffd700,
+          0 0 20px #ffd70066;
+        margin-bottom: 0.5rem;
+      }
+      .hexagram-reading {
+        font-size: 0.95rem;
+        line-height: 1.7;
+        color: var(--text-main);
+        padding: 0 0.25rem;
+      }
+      .yao-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+        padding: 1rem 0;
+        max-width: 380px;
+        width: 100%;
+      }
+      .yao {
+        height: 14px;
+        position: relative;
+        border-radius: 3px;
+        transition:
+          background 0.2s,
+          box-shadow 0.2s,
+          transform 0.2s;
+      }
+      .yao.yang {
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--neon-cyan),
+          var(--neon-gold),
+          var(--neon-cyan),
+          transparent
+        );
+        box-shadow:
+          0 0 14px #00f0ff88,
+          0 0 30px #ffd70044;
+      }
+      .yao.yin {
+        display: flex;
+        justify-content: space-between;
+        background: transparent;
+      }
+      .yao.yin .seg {
+        width: 42%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          var(--neon-pink),
+          #ff88cc,
+          var(--neon-pink)
+        );
+        border-radius: 3px;
+        box-shadow:
+          0 0 10px #ff2d9588,
+          0 0 22px #ff2d9544;
+      }
+      /* 粒子效果 */
+      .yao::after {
+        content: "";
+        position: absolute;
+        inset: -6px 0;
+        background:
+          radial-gradient(circle 2px at 15% 50%, #fff8, transparent),
+          radial-gradient(circle 1.5px at 45% 30%, #00f0ffaa, transparent),
+          radial-gradient(circle 2px at 70% 70%, #ffd700aa, transparent),
+          radial-gradient(circle 1.5px at 88% 40%, #ff2d95aa, transparent);
+        animation: sparkle 2.2s infinite;
+        pointer-events: none;
+        opacity: 0.5;
+      }
+      @keyframes sparkle {
+        0%,
+        100% {
+          opacity: 0.3;
+          transform: translateX(0);
+        }
+        50% {
+          opacity: 1;
+          transform: translateX(3px);
+        }
+      }
+      .guide-item {
+        margin-bottom: 0.8rem;
+      }
+      .guide-label {
+        font-size: 0.75rem;
+        letter-spacing: 0.2em;
+        margin-bottom: 0.25rem;
+        opacity: 0.7;
+      }
+      .yi .guide-label {
+        color: var(--neon-cyan);
+      }
+      .ji .guide-label {
+        color: var(--neon-pink);
+      }
+      .guide-text {
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+      .yi .guide-text {
+        color: #b8fff8;
+        text-shadow: 0 0 12px #00f0ff55;
+      }
+      .ji .guide-text {
+        color: #ffc0e0;
+        text-shadow: 0 0 12px #ff2d9555;
+      }
+      .disclaimer {
+        margin-top: 1.5rem;
+        font-size: 0.72rem;
+        color: var(--text-dim);
+        letter-spacing: 0.05em;
+      }
+      /* 摇卦时闪烁的抖动效果 */
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-4px);
+        }
+        75% {
+          transform: translateX(4px);
+        }
+      }
+      .shaking .yao {
+        animation: shake 0.15s infinite;
+      }
+      @media (max-width: 480px) {
+        .app {
+          padding: 2rem 1rem 2.5rem;
+          gap: 1.4rem;
+        }
+        .yao {
+          height: 12px;
+        }
+        .yao-stack {
+          gap: 0.65rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="starfield" aria-hidden="true"></canvas>
+    <div class="ink-wash" aria-hidden="true"></div>
+
+    <main class="app">
+      <h1 class="title">仙人指路</h1>
+      <p class="subtitle">SHAKE YOUR HEXAGRAM</p>
+
+      <!-- 初始占卜按钮 -->
+      <button class="btn" id="startBtn">✨ 开始占卜</button>
+
+      <!-- 卦象结果区（初始隐藏） -->
+      <div
+        id="resultArea"
+        style="
+          display: none;
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1.5rem;
+        "
+      >
+        <div class="hexagram-card" id="hexCard">
+          <div class="hexagram-symbol" id="hexSymbol"></div>
+          <h2 class="hexagram-name" id="hexName"></h2>
+          <p class="hexagram-reading" id="hexReading"></p>
+        </div>
+
+        <div class="yao-stack yao-container" id="yaoStack"></div>
+
+        <div class="guide-card" id="guideCard">
+          <div class="guide-item yi">
+            <div class="guide-label">✦ 宜</div>
+            <p class="guide-text">
+              <span id="yiEmoji"></span><span id="yiText"></span>
+            </p>
+          </div>
+          <div class="guide-item ji">
+            <div class="guide-label">✦ 忌</div>
+            <p class="guide-text">
+              <span id="jiEmoji"></span><span id="jiText"></span>
+            </p>
+          </div>
+        </div>
+
+        <button class="btn" id="rerollBtn">🔄 再摇一卦</button>
+        <p class="disclaimer">*内容仅供娱乐，切勿迷信*</p>
+      </div>
+    </main>
+
+    <script>
+      // ==================== 六十四卦完整数据（从上到下爻线，1阳0阴） ====================
+      const HEXAGRAMS = [
+        {
+          symbol: "䷀",
+          name: "乾为天",
+          lines: "111111",
+          reading: "纯阳之力！今日你就像开了挂，宜做老大，忌低调到透明。",
+        },
+        {
+          symbol: "䷁",
+          name: "坤为地",
+          lines: "000000",
+          reading: "大地母亲叫你躺平。宜宅家充电，忌主动揽活。",
+        },
+        {
+          symbol: "䷂",
+          name: "水雷屯",
+          lines: "010001",
+          reading: "万事开头难，别急。宜先喝口水，忌一上来就放大招。",
+        },
+        {
+          symbol: "䷃",
+          name: "山水蒙",
+          lines: "100010",
+          reading: "蒙昧初开，像戴着磨砂眼镜。宜虚心请教，忌不懂装懂。",
+        },
+        {
+          symbol: "䷄",
+          name: "水天需",
+          lines: "010111",
+          reading: "等待是美德。宜排队时冥想，忌催服务员上菜。",
+        },
+        {
+          symbol: "䷅",
+          name: "天水讼",
+          lines: "111010",
+          reading: "争执不会赢。宜用表情包化解矛盾，忌在评论区论战。",
+        },
+        {
+          symbol: "䷆",
+          name: "地水师",
+          lines: "000010",
+          reading: "师出有名才能赢。宜整理桌面立军令状，忌无计划冲锋。",
+        },
+        {
+          symbol: "䷇",
+          name: "水地比",
+          lines: "010000",
+          reading: "亲近善缘。宜给家人发个红包，忌跟风讨厌某人。",
+        },
+        {
+          symbol: "䷈",
+          name: "风天小畜",
+          lines: "110111",
+          reading: "小有积蓄，别急着花。宜把零钱存进虚拟罐，忌分期买摆设。",
+        },
+        {
+          symbol: "䷉",
+          name: "天泽履",
+          lines: "111011",
+          reading: "如履薄冰，但鞋不错。宜谨慎发言，忌穿新鞋踩水坑。",
+        },
+        {
+          symbol: "䷊",
+          name: "地天泰",
+          lines: "000111",
+          reading: "天地交泰，顺风顺水。宜约饭庆祝，忌杞人忧天。",
+        },
+        {
+          symbol: "䷋",
+          name: "天地否",
+          lines: "111000",
+          reading: "阻塞不通，换个角度。宜倒立看世界（字面意思），忌硬撞南墙。",
+        },
+        {
+          symbol: "䷌",
+          name: "天火同人",
+          lines: "111101",
+          reading: "大家一条心。宜拉群聊八卦，忌独自生闷气。",
+        },
+        {
+          symbol: "䷍",
+          name: "火天大有",
+          lines: "101111",
+          reading: "丰收时刻！宜晒朋友圈战绩，忌炫耀过头遭屏蔽。",
+        },
+        {
+          symbol: "䷎",
+          name: "地山谦",
+          lines: "000100",
+          reading: "谦虚使人进步。宜说“哪里哪里”，忌真觉得自己不行。",
+        },
+        {
+          symbol: "䷏",
+          name: "雷地豫",
+          lines: "001000",
+          reading: "愉悦欢快。宜哼歌扭两下，忌乐极生悲摔手机。",
+        },
+        {
+          symbol: "䷐",
+          name: "泽雷随",
+          lines: "011001",
+          reading: "随遇而安。宜跟着直觉走，忌纠结午饭吃什么超过半小时。",
+        },
+        {
+          symbol: "䷑",
+          name: "山风蛊",
+          lines: "100110",
+          reading: "蛊惑人心？其实是修复bug。宜清理手机缓存，忌传播谣言。",
+        },
+        {
+          symbol: "䷒",
+          name: "地泽临",
+          lines: "000011",
+          reading: "贵人临门。宜开门收快递，忌把外卖小哥关在门外。",
+        },
+        {
+          symbol: "䷓",
+          name: "风地观",
+          lines: "110000",
+          reading: "观察局势。宜暗中窥屏学习，忌明目张胆摸鱼。",
+        },
+        {
+          symbol: "䷔",
+          name: "火雷噬嗑",
+          lines: "101001",
+          reading: "咬合咀嚼，消化信息。宜细读说明书，忌狼吞虎咽看剧。",
+        },
+        {
+          symbol: "䷕",
+          name: "山火贲",
+          lines: "100101",
+          reading: "装饰之美。宜修图发照片，忌过度美颜认不出自己。",
+        },
+        {
+          symbol: "䷖",
+          name: "山地剥",
+          lines: "100000",
+          reading: "剥落陈旧。宜卸载不用App，忌留着“以后可能有用”的文件。",
+        },
+        {
+          symbol: "䷗",
+          name: "地雷复",
+          lines: "000001",
+          reading: "一阳复始，重新出发。宜设个小目标，忌重蹈覆辙熬夜。",
+        },
+        {
+          symbol: "䷘",
+          name: "天雷无妄",
+          lines: "111001",
+          reading: "别瞎想，无妄之灾？其实没事。宜放宽心，忌疑神疑鬼。",
+        },
+        {
+          symbol: "䷙",
+          name: "山天大畜",
+          lines: "100111",
+          reading: "积蓄能量。宜多读书，忌一口气买十门网课。",
+        },
+        {
+          symbol: "䷚",
+          name: "山雷颐",
+          lines: "100001",
+          reading: "养身养神。宜细嚼慢咽，忌边吃饭边刷恐怖片。",
+        },
+        {
+          symbol: "䷛",
+          name: "泽风大过",
+          lines: "011110",
+          reading: "过度了。宜克制剁手，忌用“最后一次”当借口。",
+        },
+        {
+          symbol: "䷜",
+          name: "坎为水",
+          lines: "010010",
+          reading: "险陷重重，但会游泳。宜抱紧救生圈（手机），忌深夜emo潜水。",
+        },
+        {
+          symbol: "䷝",
+          name: "离为火",
+          lines: "101101",
+          reading: "明亮依附。宜做人群中的小太阳，忌乱传火把（谣言）。",
+        },
+        {
+          symbol: "䷞",
+          name: "泽山咸",
+          lines: "011100",
+          reading: "感应心动。宜给喜欢的人朋友圈点赞，忌表白用文言文。",
+        },
+        {
+          symbol: "䷟",
+          name: "雷风恒",
+          lines: "001110",
+          reading: "持之以恒。宜坚持每日打卡，忌三分钟热度换头像。",
+        },
+        {
+          symbol: "䷠",
+          name: "天山遁",
+          lines: "111100",
+          reading: "退避一下。宜隐身躲清静，忌硬着头皮参加无效社交。",
+        },
+        {
+          symbol: "䷡",
+          name: "雷天大壮",
+          lines: "001111",
+          reading: "强盛一时。宜展示肌肉（智力也算），忌用蛮力开瓶盖。",
+        },
+        {
+          symbol: "䷢",
+          name: "火地晋",
+          lines: "101000",
+          reading: "旭日东升。宜早晨发正能量语录，忌睡到中午错过太阳。",
+        },
+        {
+          symbol: "䷣",
+          name: "地火明夷",
+          lines: "000101",
+          reading: "光明受伤，低调保身。宜关灯护眼，忌夜晚直视强光。",
+        },
+        {
+          symbol: "䷤",
+          name: "风火家人",
+          lines: "110101",
+          reading: "家庭温暖。宜给妈妈打电话，忌把坏情绪带回家。",
+        },
+        {
+          symbol: "䷥",
+          name: "火泽睽",
+          lines: "101011",
+          reading: "小事分歧。宜各退一步，忌因奶茶口味吵架。",
+        },
+        {
+          symbol: "䷦",
+          name: "水山蹇",
+          lines: "010100",
+          reading: "行路艰难。宜穿舒服的鞋，忌穿新鞋走老路。",
+        },
+        {
+          symbol: "䷧",
+          name: "雷水解",
+          lines: "001010",
+          reading: "困难解除。宜长舒一口气，忌立刻又找事焦虑。",
+        },
+        {
+          symbol: "䷨",
+          name: "山泽损",
+          lines: "100011",
+          reading: "有失有得。宜断舍离一件旧物，忌为沉没成本哭泣。",
+        },
+        {
+          symbol: "䷩",
+          name: "风雷益",
+          lines: "110001",
+          reading: "增益他人。宜分享零食，忌独吞最后一块披萨。",
+        },
+        {
+          symbol: "䷪",
+          name: "泽天夬",
+          lines: "011111",
+          reading: "决断时刻。宜删除前男友/女友微信，忌藕断丝连。",
+        },
+        {
+          symbol: "䷫",
+          name: "天风姤",
+          lines: "111110",
+          reading: "不期而遇。宜偶遇惊喜，忌刻意制造“巧合”。",
+        },
+        {
+          symbol: "䷬",
+          name: "泽地萃",
+          lines: "011000",
+          reading: "聚集精华。宜参加有趣活动，忌大型尬聊现场。",
+        },
+        {
+          symbol: "䷭",
+          name: "地风升",
+          lines: "000110",
+          reading: "步步高升。宜踮脚拿高处东西，忌一步登天妄想。",
+        },
+        {
+          symbol: "䷮",
+          name: "泽水困",
+          lines: "011010",
+          reading: "陷入困境。宜喝杯水冷静，忌反复点击404页面。",
+        },
+        {
+          symbol: "䷯",
+          name: "水风井",
+          lines: "010110",
+          reading: "井养不穷。宜给手机充电，忌把电量用到1%再尖叫。",
+        },
+        {
+          symbol: "䷰",
+          name: "泽火革",
+          lines: "011101",
+          reading: "变革除旧。宜换个发型（或头像），忌革命友谊说断就断。",
+        },
+        {
+          symbol: "䷱",
+          name: "火风鼎",
+          lines: "101110",
+          reading: "鼎立新局。宜烹饪美食，忌把锅烧干。",
+        },
+        {
+          symbol: "䷲",
+          name: "震为雷",
+          lines: "001001",
+          reading: "雷声大，雨点小。宜被吓一跳后大笑，忌当真恐慌。",
+        },
+        {
+          symbol: "䷳",
+          name: "艮为山",
+          lines: "100100",
+          reading: "停止即前进。宜及时闭嘴，忌说“我再讲最后一句”。",
+        },
+        {
+          symbol: "䷴",
+          name: "风山渐",
+          lines: "110100",
+          reading: "循序渐进。宜一步步来，忌妄想一天学会飞。",
+        },
+        {
+          symbol: "䷵",
+          name: "雷泽归妹",
+          lines: "001011",
+          reading: "归宿之喜。宜和闺蜜/基友腻歪，忌乱点鸳鸯谱。",
+        },
+        {
+          symbol: "䷶",
+          name: "雷火丰",
+          lines: "001101",
+          reading: "丰盛盛大。宜大吃一顿，忌吃到扶墙走。",
+        },
+        {
+          symbol: "䷷",
+          name: "火山旅",
+          lines: "101100",
+          reading: "旅人匆匆。宜计划下次旅行（哪怕白日梦），忌迷路不查地图。",
+        },
+        {
+          symbol: "䷸",
+          name: "巽为风",
+          lines: "110110",
+          reading: "风无处不在。宜传个小道消息（无伤大雅），忌守不住秘密。",
+        },
+        {
+          symbol: "䷹",
+          name: "兑为泽",
+          lines: "011011",
+          reading: "喜悦言说。宜讲个冷笑话，忌把天聊死。",
+        },
+        {
+          symbol: "䷺",
+          name: "风水涣",
+          lines: "110010",
+          reading: "涣散分离。宜把心事写纸上再撕掉，忌放任情绪决堤。",
+        },
+        {
+          symbol: "䷻",
+          name: "水泽节",
+          lines: "010011",
+          reading: "节制有度。宜只吃七分饱，忌奶茶续命到天亮。",
+        },
+        {
+          symbol: "䷼",
+          name: "风泽中孚",
+          lines: "110011",
+          reading: "诚信感化。宜说到做到，忌立flag秒倒。",
+        },
+        {
+          symbol: "䷽",
+          name: "雷山小过",
+          lines: "001100",
+          reading: "小有过失。宜原谅自己忘带钥匙，忌过度自责。",
+        },
+        {
+          symbol: "䷾",
+          name: "水火既济",
+          lines: "010101",
+          reading: "大功告成！宜拍照留念，忌立刻松懈搞砸后续。",
+        },
+        {
+          symbol: "䷿",
+          name: "火水未济",
+          lines: "101010",
+          reading: "尚未完成。宜再坚持一下，忌现在就说放弃。",
+        },
+      ];
+
+      // 宜忌列表
+      const YI_LIST = [
+        { emoji: "🪞", text: "对镜子说三遍「我最美」" },
+        { emoji: "🍵", text: "泡一杯说不出名字的茶" },
+        { emoji: "🚶", text: "绕着工位走三圈假装思考" },
+        { emoji: "🎧", text: "听一首十年前的老歌并跟唱" },
+        { emoji: "🐱", text: "认真夸一只猫（或同事）" },
+        { emoji: "📝", text: "把待办事项写成诗" },
+        { emoji: "✨", text: "整理出一块能放空灵魂的桌面" },
+      ];
+      const JI_LIST = [
+        { emoji: "🏋️", text: "冲动购买全套健身器材" },
+        { emoji: "🛒", text: "深夜下单「明天肯定用得上」的东西" },
+        { emoji: "💬", text: "在群里发超过三句的长语音" },
+        { emoji: "😴", text: "说「再刷五分钟就睡」" },
+        { emoji: "📊", text: "主动申请开一场对齐会" },
+        { emoji: "🌧️", text: "出门不看天气穿白鞋" },
+        { emoji: "🍕", text: "把宵夜说成补充蛋白质" },
+      ];
+
+      // 音效
+      let audioCtx;
+      function playSound(type = "ding") {
+        if (!audioCtx)
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === "ding") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(1320, now + 0.08);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        }
+      }
+
+      // 星空背景
+      function initStarfield() {
+        const canvas = document.getElementById("starfield");
+        const ctx = canvas.getContext("2d");
+        let stars = [],
+          w,
+          h,
+          raf;
+        function resize() {
+          w = canvas.width = window.innerWidth;
+          h = canvas.height = window.innerHeight;
+          const count = Math.min(160, Math.floor((w * h) / 9000));
+          stars = Array.from({ length: count }, () => ({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.6 + 0.3,
+            vx: (Math.random() - 0.5) * 0.15,
+            vy: (Math.random() - 0.5) * 0.12 - 0.05,
+            alpha: Math.random() * 0.6 + 0.2,
+            twinkle: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.02 + 0.008,
+          }));
+        }
+        function frame() {
+          ctx.clearRect(0, 0, w, h);
+          const g = ctx.createRadialGradient(
+            w * 0.5,
+            h * 0.3,
+            0,
+            w * 0.5,
+            h * 0.5,
+            Math.max(w, h) * 0.7,
+          );
+          g.addColorStop(0, "#0c0c28");
+          g.addColorStop(1, "#050510");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          for (const s of stars) {
+            s.x += s.vx;
+            s.y += s.vy;
+            s.twinkle += s.speed;
+            if (s.x < 0) s.x = w;
+            if (s.x > w) s.x = 0;
+            if (s.y < 0) s.y = h;
+            if (s.y > h) s.y = 0;
+            const a = s.alpha * (0.55 + 0.45 * Math.sin(s.twinkle));
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(200,220,255,${a})`;
+            ctx.fill();
+          }
+          raf = requestAnimationFrame(frame);
+        }
+        resize();
+        window.addEventListener("resize", resize);
+        raf = requestAnimationFrame(frame);
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) cancelAnimationFrame(raf);
+          else raf = requestAnimationFrame(frame);
+        });
+      }
+
+      // DOM 元素
+      const startBtn = document.getElementById("startBtn");
+      const resultArea = document.getElementById("resultArea");
+      const hexSymbol = document.getElementById("hexSymbol");
+      const hexName = document.getElementById("hexName");
+      const hexReading = document.getElementById("hexReading");
+      const yaoStack = document.getElementById("yaoStack");
+      const yiEmoji = document.getElementById("yiEmoji");
+      const yiText = document.getElementById("yiText");
+      const jiEmoji = document.getElementById("jiEmoji");
+      const jiText = document.getElementById("jiText");
+      const rerollBtn = document.getElementById("rerollBtn");
+
+      // 当前卦数据
+      let currentHex = null;
+      let currentYi = null,
+        currentJi = null;
+
+      function randomPick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      // 生成新的一卦
+      function generateHexagram() {
+        currentHex = randomPick(HEXAGRAMS);
+        currentYi = randomPick(YI_LIST);
+        currentJi = randomPick(JI_LIST);
+      }
+
+      // 显示结果（卦名+解读+指南）
+      function showResult() {
+        hexSymbol.textContent = currentHex.symbol;
+        hexName.textContent = currentHex.name;
+        hexReading.textContent = currentHex.reading;
+        yiEmoji.textContent = currentYi.emoji;
+        yiText.textContent = currentYi.text;
+        jiEmoji.textContent = currentJi.emoji;
+        jiText.textContent = currentJi.text;
+        document.getElementById("hexCard").classList.add("show");
+        document.getElementById("guideCard").classList.add("show");
+      }
+
+      // 构建爻线（静态）
+      function buildYaoLines(linesStr) {
+        yaoStack.innerHTML = "";
+        const lines = linesStr.split("").map(Number);
+        lines.forEach((bit) => {
+          const row = document.createElement("div");
+          row.className = "yao " + (bit === 1 ? "yang" : "yin");
+          if (bit === 0) {
+            row.innerHTML =
+              '<span class="seg"></span><span class="seg"></span>';
+          }
+          yaoStack.appendChild(row);
+        });
+        yaoStack.parentElement.classList.add("show");
+      }
+
+      // 摇卦动画：快速随机闪烁爻线，逐渐定格
+      function animateShake(finalLines, callback) {
+        const linesArr = finalLines.split("").map(Number);
+        // 创建临时爻线
+        yaoStack.innerHTML = "";
+        const tempDivs = linesArr.map(() => {
+          const div = document.createElement("div");
+          div.className = "yao yang"; // 初始全部阳
+          div.innerHTML = ""; // 无seg
+          yaoStack.appendChild(div);
+          return div;
+        });
+        yaoStack.parentElement.classList.add("show");
+        yaoStack.classList.add("shaking");
+
+        let step = 0;
+        const totalSteps = 20; // 闪烁次数
+        const interval = 70; // 毫秒
+
+        function tick() {
+          // 随机切换每个爻的样式（但保留最终目标暂不干预）
+          tempDivs.forEach((div, i) => {
+            const randBit = Math.random() > 0.5 ? 1 : 0;
+            if (randBit === 1) {
+              div.className = "yao yang";
+              div.innerHTML = "";
+            } else {
+              div.className = "yao yin";
+              div.innerHTML =
+                '<span class="seg"></span><span class="seg"></span>';
+            }
+          });
+          step++;
+          if (step < totalSteps) {
+            setTimeout(tick, interval);
+          } else {
+            // 定格为真实卦象
+            yaoStack.classList.remove("shaking");
+            tempDivs.forEach((div, i) => {
+              const bit = linesArr[i];
+              if (bit === 1) {
+                div.className = "yao yang";
+                div.innerHTML = "";
+              } else {
+                div.className = "yao yin";
+                div.innerHTML =
+                  '<span class="seg"></span><span class="seg"></span>';
+              }
+            });
+            playSound("ding");
+            callback();
+          }
+        }
+        tick();
+      }
+
+      // 执行一次完整占卜
+      function performDivination() {
+        // 隐藏开始按钮，显示结果区域
+        startBtn.style.display = "none";
+        resultArea.style.display = "flex";
+        // 清空现有结果
+        hexSymbol.textContent = "";
+        hexName.textContent = "";
+        hexReading.textContent = "";
+        yiEmoji.textContent = "";
+        yiText.textContent = "";
+        jiEmoji.textContent = "";
+        jiText.textContent = "";
+        document.getElementById("hexCard").classList.remove("show");
+        document.getElementById("guideCard").classList.remove("show");
+        yaoStack.parentElement.classList.remove("show");
+
+        generateHexagram();
+        // 延迟一点再开始动画
+        setTimeout(() => {
+          animateShake(currentHex.lines, () => {
+            // 动画结束后显示文字
+            showResult();
+          });
+        }, 200);
+      }
+
+      // 绑定事件
+      startBtn.addEventListener("click", () => {
+        playSound("ding");
+        performDivination();
+      });
+
+      rerollBtn.addEventListener("click", () => {
+        playSound("ding");
+        // 重新开始占卜（隐藏结果，重新动画）
+        resultArea.style.display = "flex";
+        document.getElementById("hexCard").classList.remove("show");
+        document.getElementById("guideCard").classList.remove("show");
+        yaoStack.parentElement.classList.remove("show");
+        generateHexagram();
+        setTimeout(() => {
+          animateShake(currentHex.lines, () => {
+            showResult();
+          });
+        }, 200);
+      });
+
+      // 启动
+      window.addEventListener("load", () => {
+        initStarfield();
+        resultArea.style.display = "none"; // 确保初始隐藏
+      });
+    </script>
+  </body>
+</html>
