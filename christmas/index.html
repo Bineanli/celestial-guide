@@ -5,6 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Christmas</title>
 <link rel="icon" href="data:,">
+<style>
+  /* Google Fonts subsets holding only the glyphs of the title and the hint; re-download if their text changes. */
+  @font-face { font-family: "Great Vibes"; src: url(/christmas/fonts/great-vibes-title.woff2) format("woff2"); font-display: block; }
+  @font-face { font-family: "Ma Shan Zheng"; src: url(/christmas/fonts/ma-shan-zheng-hint.woff2) format("woff2"); font-display: block; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070b14; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .gold {
+    position: fixed; pointer-events: none;
+    background: linear-gradient(180deg, #f7fbff 0%, #d5e4f0 50%, #c9b48a 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 8px #9ec4e088) drop-shadow(0 2px 2px #000a);
+    opacity: 0; animation: fade 2s ease forwards;
+  }
+  .title {
+    right: 32px; top: 20px; padding: 0 .15em;
+    font: clamp(28px, 4.2vw, 56px) / 1.3 "Great Vibes", "Brush Script MT", cursive;
+    animation-delay: 3s;
+  }
+  .hint {
+    left: 24px; bottom: 20px;
+    font: clamp(13px, 1.4vw, 18px) / 1.3 "Ma Shan Zheng", "STXingkai", "KaiTi", serif; letter-spacing: .12em;
+    animation-delay: 4s;
+  }
+  @keyframes fade { to { opacity: 1; } }
+</style>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }</script>
 </head>
-<body></body>
+<body>
+<div class="gold title">Merry Christmas</div>
+<div class="gold hint">拖动旋转 · 点击散开 / 聚合</div>
+<script type="module" src="/christmas/tree.js"></script>
+</body>
 </html>
