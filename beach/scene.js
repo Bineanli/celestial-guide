@@ -306,7 +306,7 @@ LIFE.floaters.push(place('boat', -9, shoreZ(-9) - 10, { scale: 1.3, sway: 0.3 })
 // the hero at the start of his loop, facing along it
 const doll = heroDoll();
 const hero = popup(null, null, { node: doll, height: 3.1, x: START[0], z: START[1], yaw: Math.atan2(NEXT[0] - START[0], NEXT[1] - START[1]), sway: 0.2, scale: 1.5 });
-H.setHero(hero, { stride: doll.userData.stride, step: 0.75, surface: () => 'path' });
+H.setHero(hero, { stride: doll.userData.stride, step: 0.75, surface: () => 'sand' });
 
 // the fill: groups of different pieces on the dry sand wherever the camera can look, never on his loop
 rnd = P2.rng(202);
@@ -366,5 +366,57 @@ H.onStep((t, dt) => {
   pc.steer(WAYPOINTS[wp][0] - p.x, WAYPOINTS[wp][1] - p.z);
 });
 H.onRestart(() => { wp = 1; pause = 0; });
+
+// ---- live sound: "Summer Vibes" by Roman Fedorchenko and "Ocean waves with gulls" (both Pixabay Content License),
+// played from local files through plain <audio> elements, so they never touch PaperSound's flaps and steps. The surf
+// always plays: it starts at load when the browser allows autoplay, otherwise on the visitor's first gesture anywhere.
+// The music starts off; the note disc fades it in and out. (H.setMusicRenderer is the offline capture mix only.)
+const SOUND = { musicVolume: 0.22, wavesVolume: 0.3, fadeInS: 1.5, fadeOutS: 1.0 };
+// timers, not animation frames: frames stop in a hidden tab, which would leave a fade stuck at silence
+const fader = (el) => {
+  let timer = 0;
+  return (target, seconds, onDone) => {
+    clearTimeout(timer);
+    const from = el.volume, start = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - start) / (seconds * 1000));
+      el.volume = from + (target - from) * k;
+      if (k < 1) { timer = setTimeout(step, 30); return; }
+      onDone();
+    };
+    timer = setTimeout(step, 30);
+  };
+};
+const track = (id, volume) => { const el = document.getElementById(id); return { el, volume, fade: fader(el) }; };
+const music = track('beach-music', SOUND.musicVolume), waves = track('beach-waves', SOUND.wavesVolume);
+const musicToggle = document.getElementById('beach-music-toggle');
+let musicOn = false, wavesWaiting = false;
+
+const isAutoplayBlocked = (error) => error instanceof DOMException && error.name === 'NotAllowedError';
+const startWaves = () => {
+  wavesWaiting = false;
+  waves.el.volume = 0;
+  waves.el.play().catch((error) => {
+    if (!isAutoplayBlocked(error)) throw new Error(`Could not play ${waves.el.src}: ${error.name} ${error.message}`);
+    waves.fade(0, SOUND.fadeOutS, () => {});
+    waves.el.pause();
+    wavesWaiting = true;
+  });
+  waves.fade(waves.volume, SOUND.fadeInS, () => {});
+};
+const startMusic = () => {
+  if (music.el.paused) music.el.volume = 0;
+  music.el.play().catch((error) => { throw new Error(`Could not play ${music.el.src}: ${error.name} ${error.message}`); });
+  music.fade(music.volume, SOUND.fadeInS, () => {});
+};
+const onFirstGesture = () => { if (wavesWaiting) startWaves(); };
+addEventListener('pointerdown', onFirstGesture, true);
+addEventListener('keydown', onFirstGesture, true);
+musicToggle.addEventListener('click', () => {
+  musicOn = !musicOn;
+  musicToggle.setAttribute('aria-pressed', String(musicOn));
+  if (musicOn) startMusic(); else music.fade(0, SOUND.fadeOutS, () => music.el.pause());
+});
+startWaves();
 
 H.start();

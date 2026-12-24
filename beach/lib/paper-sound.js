@@ -238,6 +238,7 @@ export const SURFACES = {
   path: { bedHz: 1400, bedQ: 0.6, bedGain: 0.6, resHz: [900, 1700], resQ: [1.1, 1.2], grain: 0.22, scuffs: 2, lpHz: 2100, knock: 0, gain: 1.0 },
   wood: { bedHz: 800, bedQ: 0.7, bedGain: 0.55, resHz: [420, 950], resQ: [1.8, 1.5], grain: 0.2, scuffs: 2, lpHz: 1600, knock: 0.5, gain: 1.0 },
   water: { bedHz: 900, bedQ: 0.6, bedGain: 1.0, resHz: [650, 1300], resQ: [1.0, 1.1], grain: 0.1, scuffs: 3, lpHz: 1700, knock: 0, gain: 0.6 },
+  sand: { bedHz: 1400, bedQ: 0.6, bedGain: 0.6, resHz: [900, 1700], resQ: [1.1, 1.2], grain: 0.22, scuffs: 2, lpHz: 2100, knock: 0, gain: 3.0 },
 };
 
 /** A paper footstep: a dull ~70 ms tap. Returns { buf, level }. */
